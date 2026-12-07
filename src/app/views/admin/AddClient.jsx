@@ -324,21 +324,35 @@ const addTeamMember = () => {
   setNewTeamName("");
   setTeamError("");
 };
-const addCustomLanguage = (rowId, typed) => {
-  const name = (typed || "").trim();
+const [newLanguageName, setNewLanguageName] = useState("");
+const [newLanguageError, setNewLanguageError] = useState("");
+
+const addNewLanguage = () => {
+  const name = newLanguageName.trim();
   if (!name) {
-    setError("Type the language name first.");
+    setNewLanguageError("Type the language name first.");
     return;
   }
+
   // Use the existing spelling if it's already in the list
   const existing = languageOptions.find((l) => l.toLowerCase() === name.toLowerCase());
-  const finalName = existing && existing !== "Other" ? existing : name;
+  const finalName = existing || name;
 
-  if (!languageOptions.includes(finalName)) {
+  if (!existing) {
     setCustomLanguages((list) => [...list, finalName]);
   }
-  updateLanguage(rowId, "value", finalName);
-  setError("");
+
+  // Fill the first empty language dropdown, or add a new row if none is empty
+  setLanguages((list) => {
+    const emptyRow = list.find((l) => !l.value);
+    if (emptyRow) {
+      return list.map((l) => (l.id === emptyRow.id ? { ...l, value: finalName } : l));
+    }
+    return [...list, { id: makeId(), value: finalName, other: "" }];
+  });
+
+  setNewLanguageName("");
+  setNewLanguageError("");
 };
 
 const [healthFields, setHealthFields] = useState([]);
@@ -595,9 +609,9 @@ function resizeImage(file, max = 256) {
       return;
     }
   // NEW: replaces the two old language checks
-  const languageList = languages
-    .map((l) => (l.value === "Other" ? l.other.trim() : l.value))
-    .filter(Boolean);
+  // const languageList = languages
+  //   .map((l) => (l.value === "Other" ? l.other.trim() : l.value))
+  //   .filter(Boolean);
   if (!languageList.length) {
     setError("At least one language is required.");
     return;
@@ -1028,45 +1042,21 @@ fd.append("visibleTo", JSON.stringify(doc.visibleTo));
   </select>
 </Field> */}
 <div className="form-subhead" style={{ gridColumn: "1 / -1" }}>Language Preference</div>
+
 {languages.map((l, i) => (
   <div className="form-grid" key={l.id} style={{ gridColumn: "1 / -1" }}>
     <Field label={i === 0 ? "Language" : `Language ${i + 1}`} required={i === 0}>
       <select value={l.value} onChange={(e) => updateLanguage(l.id, "value", e.target.value)}>
         <option value="">Select...</option>
-        {languageOptions.map((lang) => (
-          <option key={lang} value={lang}>
-            {lang === "Other" ? "Other (add a new language)" : lang}
-          </option>
-        ))}
+        {languageOptions
+          .filter((lang) => lang !== "Other")
+          .map((lang) => (
+            <option key={lang} value={lang}>
+              {lang}
+            </option>
+          ))}
       </select>
     </Field>
-
-    {l.value === "Other" && (
-      <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, alignItems: "flex-end" }}>
-        <div style={{ flex: 1 }}>
-          <Field label="New language name">
-            <input
-              value={l.other}
-              onChange={(e) => updateLanguage(l.id, "other", e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addCustomLanguage(l.id, l.other);
-                }
-              }}
-              placeholder="e.g. Tamil"
-            />
-          </Field>
-        </div>
-        <button
-          type="button"
-          className="outline small"
-          onClick={() => addCustomLanguage(l.id, l.other)}
-        >
-          <Plus size={14} /> Add to list
-        </button>
-      </div>
-    )}
 
     {languages.length > 1 && (
       <button type="button" className="medication-remove" onClick={() => removeLanguage(l.id)}>
@@ -1075,9 +1065,38 @@ fd.append("visibleTo", JSON.stringify(doc.visibleTo));
     )}
   </div>
 ))}
-<button type="button" className="outline small" onClick={addLanguage}>
-  <Plus size={14} /> Add Language
-</button>
+
+{/* <button type="button" className="outline small" onClick={addLanguage} style={{ gridColumn: "1 / -1" }}>
+  <Plus size={14} /> Add another language
+</button> */}
+
+<div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, marginTop: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
+  <div style={{ flex: 1, minWidth: 220 }}>
+    <Field label="Add language not in the list">
+      <input
+        value={newLanguageName}
+        onChange={(e) => {
+          setNewLanguageName(e.target.value);
+          setNewLanguageError("");
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault(); // stop Enter from submitting the form
+            addNewLanguage();
+          }
+        }}
+        placeholder="e.g. Tamil"
+      />
+    </Field>
+  </div>
+  <button type="button" className="outline small" onClick={addNewLanguage}>
+    <Plus size={14} /> Add
+  </button>
+</div>
+{newLanguageError && (
+  <small style={{ gridColumn: "1 / -1", color: "#dc2626" }}>{newLanguageError}</small>
+)}
+
 
           </div>
         </FormSection>

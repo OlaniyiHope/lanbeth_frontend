@@ -1015,7 +1015,18 @@ function StaffProfile() {
 | Personal Info
 |--------------------------------------------------------------------------
 */
+const formatDateOnly = (value) => {
+  if (!value) return "—";
 
+  const [year, month, day] = String(value).slice(0, 10).split("-");
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+};
 function PersonalInfoTab({
   staff,
 }) {
@@ -1049,12 +1060,10 @@ function PersonalInfoTab({
           value={staff.gender}
         />
 
-        <Info
-          label="Date of Birth"
-          value={
-            staff.dateOfBirth
-          }
-        />
+      <Info
+  label="Date of Birth"
+  value={formatDateOnly(staff.dateOfBirth)}
+/>
 
         <Info
           label="Position Applied For"

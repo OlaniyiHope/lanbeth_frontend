@@ -9,6 +9,7 @@ import SubmitReport from "../views/staff/SubmitReport.jsx";
 import MyReports from "../views/staff/MyReports.jsx";
 
 import Policies from "../views/staff/Policies.jsx";
+import WeekPlan from "../views/staff/WeekPlan.jsx";
 import ExpiryDocuments from "../views/staff/ExpiryDocuments.jsx";
 
 import MyProfile from "../views/staff/MyProfile.jsx";
@@ -38,7 +39,7 @@ export default function StaffRoutes() {
         element={<MyProfile />}
       />
 
-
+<Route path="weekly-activities" element={<WeekPlan />} />
 
       {/* Assigned Clients */}
       <Route

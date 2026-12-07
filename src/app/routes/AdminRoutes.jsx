@@ -10,6 +10,7 @@ import AuditLog from '../views/admin/AuditLog.jsx';
 import Induction from '../views/admin/Induction.jsx';
 import Settings from '../views/admin/Settings.jsx';
 import AddClient from '../views/admin/AddClient.jsx';
+import WeekPlan from '../views/admin/WeekPlan.jsx';
 import ClientProfile from '../views/admin/ClientProfile.jsx';
 import StaffProfile from '../views/admin/StaffProfile.jsx';
 import AddStaff from '../views/admin/AddStaff.jsx';
@@ -42,7 +43,7 @@ export default function AdminRoutes() {
     <Route path="staff-profile/:id" element={<StaffProfile />} />
     <Route path="edit-staff/:id" element={<EditStaff />} />
       <Route path="add-staff" element={<AddStaff />} />
-
+<Route path="weekly-activities" element={<WeekPlan />} />
       <Route path="policies" element={<Policies />} />
       <Route path="generate-report" element={<GenerateReport />} />
       <Route path="audit-log" element={<AuditLog />} />

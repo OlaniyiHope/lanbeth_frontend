@@ -296,6 +296,80 @@ const addFamilyField = () => {
   setFamilyFieldError("");
 };
 
+const [customDocumentTypes, setCustomDocumentTypes] = useState([]);
+const [newDocumentType, setNewDocumentType] = useState("");
+const [documentTypeError, setDocumentTypeError] = useState("");
+
+const savedDocumentTypes = (data?.clients || [])
+  .flatMap((c) => (c.documents || []).map((d) => d.documentType))
+  .filter(Boolean);
+
+const documentTypeOptions = mergeOptions(
+  DOCUMENT_TYPES.filter((t) => t !== "Other" && t !== "Medical Record"),
+  [...savedDocumentTypes, ...customDocumentTypes]
+);
+
+const addNewDocumentType = () => {
+  const name = newDocumentType.trim();
+  if (!name) {
+    setDocumentTypeError("Type the document type first.");
+    return;
+  }
+
+  // Use the existing spelling if it's already in the list
+  const existing = documentTypeOptions.find((t) => t.toLowerCase() === name.toLowerCase());
+  const finalName = existing || name;
+
+  if (!existing) {
+    setCustomDocumentTypes((list) => [...list, finalName]);
+  }
+
+  setNewDocumentType("");
+  setDocumentTypeError("");
+};
+const [customProfessionalTypes, setCustomProfessionalTypes] = useState([]);
+const [newProfessionalType, setNewProfessionalType] = useState("");
+const [professionalTypeError, setProfessionalTypeError] = useState("");
+
+const savedProfessionalTypes = (data?.clients || [])
+  .flatMap((c) => (c.professionals || []).map((p) => p.role))
+  .filter(Boolean);
+
+const professionalTypeOptions = mergeOptions(PROFESSIONAL_TYPES, [
+  ...savedProfessionalTypes,
+  ...customProfessionalTypes,
+]);
+
+const addNewProfessionalType = () => {
+  const name = newProfessionalType.trim();
+  if (!name) {
+    setProfessionalTypeError("Type the professional type first.");
+    return;
+  }
+
+  // Use the existing spelling if it's already in the list
+  const existing = professionalTypeOptions.find((t) => t.toLowerCase() === name.toLowerCase());
+  const finalName = existing || name;
+
+  if (!existing) {
+    setCustomProfessionalTypes((list) => [...list, finalName]);
+  }
+
+  // Fill the first professional row with no type, or add a new row
+  setProfessionals((list) => {
+    const emptyRow = list.find((p) => !p.role);
+    if (emptyRow) {
+      return list.map((p) => (p.id === emptyRow.id ? { ...p, role: finalName } : p));
+    }
+    return [
+      ...list,
+      { id: makeId(), role: finalName, name: "", phone: "", email: "", address: "", postCode: "", registeredDate: "" },
+    ];
+  });
+
+  setNewProfessionalType("");
+  setProfessionalTypeError("");
+};
 const updateFamilyField = (id, value) =>
   setFamilyFields((list) => list.map((f) => (f.id === id ? { ...f, value } : f)));
 
@@ -323,6 +397,50 @@ const addTeamMember = () => {
   }));
   setNewTeamName("");
   setTeamError("");
+};
+const [customRecordTypes, setCustomRecordTypes] = useState([]);
+const [newRecordType, setNewRecordType] = useState("");
+const [recordTypeError, setRecordTypeError] = useState("");
+
+const savedRecordTypes = (data?.clients || [])
+  .flatMap((c) =>
+    (c.documents || [])
+      .filter((d) => d.documentType === "Medical Record")
+      .map((d) => d.title)
+  )
+  .filter(Boolean);
+
+const recordTypeOptions = mergeOptions(
+  RECORD_TYPES.filter((t) => t !== "Other"),
+  [...savedRecordTypes, ...customRecordTypes]
+);
+
+const addNewRecordType = () => {
+  const name = newRecordType.trim();
+  if (!name) {
+    setRecordTypeError("Type the record type first.");
+    return;
+  }
+
+  // Use the existing spelling if it's already in the list
+  const existing = recordTypeOptions.find((t) => t.toLowerCase() === name.toLowerCase());
+  const finalName = existing || name;
+
+  if (!existing) {
+    setCustomRecordTypes((list) => [...list, finalName]);
+  }
+
+  // Fill the first record with no type, or add a new record row
+  setRecords((list) => {
+    const emptyRow = list.find((r) => !r.type);
+    if (emptyRow) {
+      return list.map((r) => (r.id === emptyRow.id ? { ...r, type: finalName } : r));
+    }
+    return [...list, { id: makeId(), type: finalName, dateOfAssessment: "", file: null }];
+  });
+
+  setNewRecordType("");
+  setRecordTypeError("");
 };
 const [newLanguageName, setNewLanguageName] = useState("");
 const [newLanguageError, setNewLanguageError] = useState("");
@@ -515,16 +633,28 @@ const toggleDocViewer = (docId, role) =>
 const handleFiles = (fileList) => {
   const files = Array.from(fileList || []);
   if (!files.length) return;
+// const next = files.map((file) => ({
+//   id: makeId(),
+//   file,
+//   name: file.name,
+//   url: URL.createObjectURL(file),
+//   title: file.name.replace(/\.[^/.]+$/, ""),
+//   documentType: "Other",
+//   uploadedAt: todayISO(),
+//   visibleTo: DOCUMENT_VIEWERS.map((v) => v.value),
+// }));
 const next = files.map((file) => ({
   id: makeId(),
   file,
   name: file.name,
   url: URL.createObjectURL(file),
   title: file.name.replace(/\.[^/.]+$/, ""),
-  documentType: "Other",
-  uploadedAt: todayISO(),
+  documentType: "",
+  dateOfAssessment: "",
+  expiryDate: "",
   visibleTo: DOCUMENT_VIEWERS.map((v) => v.value),
 }));
+
   setDocuments((docs) => [...docs, ...next]);
 };
 
@@ -627,6 +757,10 @@ for (const rec of records) {
 for (const doc of documents) {
   if (!doc.title.trim()) {
     setError(`Please give a title to "${doc.name}".`);
+    return;
+  }
+  if (!doc.documentType) {
+    setError(`Please choose a document type for "${doc.name}".`);
     return;
   }
 }
@@ -815,14 +949,35 @@ try {
       failed.push(rec.file.name);
     }
   }
+// for (const doc of documents) {
+//   try {
+//     const fd = new FormData();
+//     fd.append("documentType", doc.documentType);
+//     fd.append("title", doc.title.trim());
+//     fd.append("uploadedAt", doc.uploadedAt);
+//     fd.append("file", doc.file);
+// fd.append("visibleTo", JSON.stringify(doc.visibleTo));
+//     const res = await fetch(`${base}/api/clients/${created._id}/documents`, {
+//       method: "POST",
+//       headers: { Authorization: `Bearer ${token}` },
+//       body: fd,
+//     });
+//     if (!res.ok) throw new Error();
+//   } catch {
+//     failed.push(doc.name);
+//   }
+// }
+
 for (const doc of documents) {
   try {
     const fd = new FormData();
     fd.append("documentType", doc.documentType);
     fd.append("title", doc.title.trim());
-    fd.append("uploadedAt", doc.uploadedAt);
+    if (doc.dateOfAssessment) fd.append("dateOfAssessment", doc.dateOfAssessment);
+    if (doc.expiryDate) fd.append("expiryDate", doc.expiryDate);
     fd.append("file", doc.file);
-fd.append("visibleTo", JSON.stringify(doc.visibleTo));
+    fd.append("visibleTo", JSON.stringify(doc.visibleTo));
+
     const res = await fetch(`${base}/api/clients/${created._id}/documents`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
@@ -1103,7 +1258,7 @@ fd.append("visibleTo", JSON.stringify(doc.visibleTo));
 
         <FormSection
           icon={<Users size={16} />}
-          title="Name"
+          title="Medical/Health Information"
           desc="Who to reach in the event of an emergency."
         >
           <div className="form-grid">
@@ -1323,6 +1478,31 @@ fd.append("visibleTo", JSON.stringify(doc.visibleTo));
   title="Professionals Around the Individual"
   desc="Add each professional involved in this client's care."
 >
+  <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 12 }}>
+    <div style={{ flex: 1, minWidth: 220 }}>
+      <Field label="Add professional type not in the list">
+        <input
+          value={newProfessionalType}
+          onChange={(e) => {
+            setNewProfessionalType(e.target.value);
+            setProfessionalTypeError("");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault(); // stop Enter from submitting the form
+              addNewProfessionalType();
+            }
+          }}
+          placeholder="e.g. Podiatrist"
+        />
+      </Field>
+    </div>
+    <button type="button" className="outline small" onClick={addNewProfessionalType}>
+      <Plus size={14} /> Add
+    </button>
+  </div>
+  {professionalTypeError && <small style={{ color: "#dc2626" }}>{professionalTypeError}</small>}
+
   {professionals.length === 0 && (
     <p className="section-empty">No professionals added yet.</p>
   )}
@@ -1333,8 +1513,8 @@ fd.append("visibleTo", JSON.stringify(doc.visibleTo));
         <Field label="Type" required>
           <select value={p.role} onChange={(e) => updateProfessional(p.id, "role", e.target.value)}>
             <option value="">Select...</option>
-            {PROFESSIONAL_TYPES.map((t) => (
-              <option key={t}>{t}</option>
+            {professionalTypeOptions.map((t) => (
+              <option key={t} value={t}>{t}</option>
             ))}
           </select>
         </Field>
@@ -1576,8 +1756,33 @@ fd.append("visibleTo", JSON.stringify(doc.visibleTo));
 <FormSection
   icon={<ClipboardPlus size={16} />}
   title="Medical Records"
-desc="Upload scans, test results and assessments, with the date of each record."
+  desc="Upload scans, test results and assessments. Pick the date each record was made, even if you are uploading it later."
 >
+  <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 12 }}>
+    <div style={{ flex: 1, minWidth: 220 }}>
+      <Field label="Add record type not in the list">
+        <input
+          value={newRecordType}
+          onChange={(e) => {
+            setNewRecordType(e.target.value);
+            setRecordTypeError("");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault(); // stop Enter from submitting the form
+              addNewRecordType();
+            }
+          }}
+          placeholder="e.g. Eye Test"
+        />
+      </Field>
+    </div>
+    <button type="button" className="outline small" onClick={addNewRecordType}>
+      <Plus size={14} /> Add
+    </button>
+  </div>
+  {recordTypeError && <small style={{ color: "#dc2626" }}>{recordTypeError}</small>}
+
   {records.length === 0 && (
     <p className="section-empty">No medical records added yet.</p>
   )}
@@ -1588,25 +1793,19 @@ desc="Upload scans, test results and assessments, with the date of each record."
         <Field label="Record Type" required>
           <select value={rec.type} onChange={(e) => updateRecord(rec.id, "type", e.target.value)}>
             <option value="">Select...</option>
-            {RECORD_TYPES.map((t) => (
-              <option key={t}>{t}</option>
+            {recordTypeOptions.map((t) => (
+              <option key={t} value={t}>{t}</option>
             ))}
           </select>
         </Field>
-        <Field label="Date" required>
+        <Field label="Date of Record" required hint="The date the record was made. Past dates are allowed.">
           <input
             type="date"
+            max={todayISO()}
             value={rec.dateOfAssessment}
             onChange={(e) => updateRecord(rec.id, "dateOfAssessment", e.target.value)}
           />
         </Field>
-        {/* <Field label="Expiry Date" hint="Optional">
-          <input
-            type="date"
-            value={rec.expiryDate}
-            onChange={(e) => updateRecord(rec.id, "expiryDate", e.target.value)}
-          />
-        </Field> */}
         <Field label="Record File" required>
           <input
             type="file"
@@ -1616,15 +1815,13 @@ desc="Upload scans, test results and assessments, with the date of each record."
         </Field>
       </div>
       <button type="button" className="medication-remove" onClick={() => removeRecord(rec.id)}>
-        <Trash2 size={13} />
-        Remove
+        <Trash2 size={13} /> Remove
       </button>
     </div>
   ))}
 
   <button type="button" className="outline small" onClick={addRecord}>
-    <Plus size={14} />
-    Add Medical Record
+    <Plus size={14} /> Add Medical Record
   </button>
 </FormSection>
         <FormSection
@@ -1734,83 +1931,117 @@ desc="Upload scans, test results and assessments, with the date of each record."
 )}
         </FormSection>
 
-        <FormSection
-          icon={<UploadCloud size={16} />}
-          title="Documents"
-          desc="Upload care plans, ID, or other supporting documents for this client."
-        >
-          <label className="upload-drop">
-            <UploadCloud size={18} />
-            <span>
-              <b>Click to browse</b> or drag a file in
-            </span>
-            <input type="file" multiple onChange={(e) => handleFiles(e.target.files)} />
-          </label>
+      <FormSection
+  icon={<UploadCloud size={16} />}
+  title="Documents"
+  desc="Upload care plans, ID, or other supporting documents for this client."
+>
+  <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 12 }}>
+    <div style={{ flex: 1, minWidth: 220 }}>
+      <Field label="Add document type not in the list">
+        <input
+          value={newDocumentType}
+          onChange={(e) => {
+            setNewDocumentType(e.target.value);
+            setDocumentTypeError("");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault(); // stop Enter from submitting the form
+              addNewDocumentType();
+            }
+          }}
+          placeholder="e.g. Insurance Certificate"
+        />
+      </Field>
+    </div>
+    <button type="button" className="outline small" onClick={addNewDocumentType}>
+      <Plus size={14} /> Add
+    </button>
+  </div>
+  {documentTypeError && <small style={{ color: "#dc2626" }}>{documentTypeError}</small>}
 
-       {documents.length > 0 && (
-  <div className="upload-list">
-    {documents.map((doc) => (
-      <div className="upload-card" key={doc.id}>
-        <div className="upload-card-top">
-          <FileText size={15} />
-          <span className="upload-name">{doc.name}</span>
-          <a href={doc.url} target="_blank" rel="noreferrer">View</a>
-          <button
-            type="button"
-            className="upload-remove"
-            onClick={() => removeDocument(doc.id)}
-            aria-label={`Remove ${doc.name}`}
-          >
-            <Trash2 size={14} />
-          </button>
+  <label className="upload-drop">
+    <UploadCloud size={18} />
+    <span>
+      <b>Click to browse</b> or drag a file in
+    </span>
+    <input type="file" multiple onChange={(e) => handleFiles(e.target.files)} />
+  </label>
+
+  {documents.length > 0 && (
+    <div className="upload-list">
+      {documents.map((doc) => (
+        <div className="upload-card" key={doc.id}>
+          <div className="upload-card-top">
+            <FileText size={15} />
+            <span className="upload-name">{doc.name}</span>
+            <a href={doc.url} target="_blank" rel="noreferrer">View</a>
+            <button
+              type="button"
+              className="upload-remove"
+              onClick={() => removeDocument(doc.id)}
+              aria-label={`Remove ${doc.name}`}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+
+          <div className="form-grid">
+            <Field label="Document Title" required>
+              <input
+                value={doc.title}
+                onChange={(e) => updateDocument(doc.id, "title", e.target.value)}
+                placeholder="e.g. Care Plan 2025"
+              />
+            </Field>
+            <Field label="Document Type" required>
+              <select
+                value={doc.documentType}
+                onChange={(e) => updateDocument(doc.id, "documentType", e.target.value)}
+              >
+                <option value="">Select...</option>
+                {documentTypeOptions.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Document Date" hint="The date on the document. Past dates are allowed.">
+              <input
+                type="date"
+                max={todayISO()}
+                value={doc.dateOfAssessment}
+                onChange={(e) => updateDocument(doc.id, "dateOfAssessment", e.target.value)}
+              />
+            </Field>
+            <Field label="Expiry Date" hint="Leave empty if it does not expire.">
+              <input
+                type="date"
+                value={doc.expiryDate}
+                onChange={(e) => updateDocument(doc.id, "expiryDate", e.target.value)}
+              />
+            </Field>
+            <div className="field wide">
+              <span>Who can view this document</span>
+              <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+                {DOCUMENT_VIEWERS.map((v) => (
+                  <label key={v.value} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <input
+                      type="checkbox"
+                      checked={doc.visibleTo.includes(v.value)}
+                      onChange={() => toggleDocViewer(doc.id, v.value)}
+                    />
+                    {v.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
-
-    <div className="form-grid">
-  <Field label="Document Title" required>
-    <input
-      value={doc.title}
-      onChange={(e) => updateDocument(doc.id, "title", e.target.value)}
-      placeholder="e.g. Care Plan 2025"
-    />
-  </Field>
-  <Field label="Document Type">
-    <select
-      value={doc.documentType}
-      onChange={(e) => updateDocument(doc.id, "documentType", e.target.value)}
-    >
-      {DOCUMENT_TYPES.map((t) => (
-        <option key={t}>{t}</option>
-      ))}
-    </select>
-  </Field>
-  <Field label="Date">
-    <input
-      type="date"
-      value={doc.uploadedAt}
-      onChange={(e) => updateDocument(doc.id, "uploadedAt", e.target.value)}
-    />
-  </Field>
-  <div className="field wide">
-    <span>Who can view this document</span>
-    <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-      {DOCUMENT_VIEWERS.map((v) => (
-        <label key={v.value} style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <input
-            type="checkbox"
-            checked={doc.visibleTo.includes(v.value)}
-            onChange={() => toggleDocViewer(doc.id, v.value)}
-          />
-          {v.label}
-        </label>
       ))}
     </div>
-  </div>
-</div>
-      </div>
-    ))}
-  </div>
-)}
-        </FormSection>
+  )}
+</FormSection>
 
         <FormSection
           icon={<Pill size={16} />}

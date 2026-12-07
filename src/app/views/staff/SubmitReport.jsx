@@ -238,7 +238,40 @@ const client =
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 const [behaviours, setBehaviours] = useState([emptyBehaviour()]);
+const [customMedicationTypes, setCustomMedicationTypes] = useState([]);
+const [newMedicationType, setNewMedicationType] = useState("");
+const [medicationTypeError, setMedicationTypeError] = useState("");
 
+const medicationTypeOptions = [
+  ...MEDICATION_TYPES,
+  ...customMedicationTypes.filter(
+    (t) => !MEDICATION_TYPES.some((m) => m.toLowerCase() === t.toLowerCase())
+  ),
+];
+
+const addNewMedicationType = () => {
+  const name = newMedicationType.trim();
+  if (!name) {
+    setMedicationTypeError("Type the medication type first.");
+    return;
+  }
+
+  // Use the existing spelling if it's already in the list
+  const existing = medicationTypeOptions.find(
+    (t) => t.toLowerCase() === name.toLowerCase()
+  );
+  const finalName = existing || name;
+
+  if (!existing) {
+    setCustomMedicationTypes((list) => [...list, finalName]);
+  }
+
+  // Select it straight away, as with Team Involvement
+  updateSection("medication", "type", finalName);
+
+  setNewMedicationType("");
+  setMedicationTypeError("");
+};
 const updateBehaviour = (id, field, value) =>
   setBehaviours((list) => list.map((b) => (b.id === id ? { ...b, [field]: value } : b)));
 
@@ -533,7 +566,7 @@ const handleSubmitReport = async (event) => {
               />
             </Field>
 
-            <Field label="Type">
+            {/* <Field label="Type">
               <select
                 value={form.medication.type}
                 onChange={(e) =>
@@ -546,8 +579,49 @@ const handleSubmitReport = async (event) => {
                   <option key={type}>{type}</option>
                 ))}
               </select>
-            </Field>
+            </Field> */}
+<div>
+  <Field label="Type">
+    <select
+      value={form.medication.type}
+      onChange={(e) => updateSection("medication", "type", e.target.value)}
+    >
+      <option value="">Select medication type...</option>
+      {medicationTypeOptions.map((type) => (
+        <option key={type} value={type}>
+          {type}
+        </option>
+      ))}
+    </select>
+  </Field>
 
+  <div style={{ display: "flex", gap: 8, alignItems: "flex-end", marginTop: 8 }}>
+    <div style={{ flex: 1 }}>
+      <Field label="Add medication type not in the list">
+        <input
+          value={newMedicationType}
+          onChange={(e) => {
+            setNewMedicationType(e.target.value);
+            setMedicationTypeError("");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault(); // stop Enter from submitting the report
+              addNewMedicationType();
+            }
+          }}
+          placeholder="e.g. Eye Drops"
+        />
+      </Field>
+    </div>
+    <button type="button" className="outline small" onClick={addNewMedicationType}>
+      <Plus size={14} /> Add
+    </button>
+  </div>
+  {medicationTypeError && (
+    <small style={{ color: "#dc2626" }}>{medicationTypeError}</small>
+  )}
+</div>
             <Field label="Completed">
               <div className="radio-group">
                 <Radio
@@ -1245,8 +1319,9 @@ const handleSubmitReport = async (event) => {
         </div>
       </div>
 
-      <div className="report-grid" style={{ gap: 24 }}>
-        <Field label="Antecedents — What happened before the incident?" wide>
+    <div className="field-block">
+        <label>Antecedents — What happened before the incident?</label>
+        <Field label="" wide>
           <textarea
             rows="5"
             value={b.antecedents}

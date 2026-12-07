@@ -28,7 +28,22 @@ import {
 } from "lucide-react";
 import { useData } from "../../../context/DataContext.jsx";
 import "./ClientProfile.css";
+import { CLIENT_TABS, CATEGORY_CONFIG } from "../../../config/clientTabs";
 
+// Map each key to an icon. Keys not listed here use the fallback.
+const TAB_ICONS = {
+  personal: UserRound,
+  medical: FileHeart,
+  foodIntake: Utensils,
+  medications: Pill,
+  activities: Heart,
+  daily: CalendarClock,
+  allergies: ShieldAlert,
+  documents: FolderOpen,
+  family: Users,
+  professionals: Stethoscope,
+  reports: ClipboardList,
+};
 const TABS = [
   { key: "personal", label: "Personal Info", icon: UserRound },
   { key: "medical", label: "Medical History", icon: FileHeart },
@@ -238,8 +253,8 @@ function ClientProfile() {
       />
 
       <div className="client-tabs" role="tablist">
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
+  {CLIENT_TABS.map((tab) => {
+         const Icon = TAB_ICONS[tab.key] || FolderOpen;
           const active = activeTab === tab.key;
           return (
             <button
@@ -256,7 +271,7 @@ function ClientProfile() {
         })}
       </div>
 
-      <div className="client-tab-panel">
+      {/* <div className="client-tab-panel">
         {activeTab === "personal" && <PersonalInfoTab client={client} />}
         {activeTab === "medical" && <MedicalHistoryTab client={client} />}
         {activeTab === "foodIntake" && <FoodIntakeTab client={client} />}
@@ -268,7 +283,41 @@ function ClientProfile() {
         {activeTab === "family" && <FamilyTab client={client} />}
         {activeTab === "professionals" && <ProfessionalsTab client={client} />}
         {activeTab === "reports" && <ReportsTab client={client} />}
-      </div>
+      </div> */}
+
+      {/* {CLIENT_TABS.map((tab) => (
+  <button
+    key={tab.key}
+    className={activeTab === tab.key ? "active" : ""}
+    onClick={() => setActiveTab(tab.key)}
+  >
+    {tab.label}
+  </button>
+))} */}
+
+      <div className="client-tab-panel">
+  {activeTab === "personal" && <PersonalInfoTab client={client} />}
+  {activeTab === "medical" && <MedicalHistoryTab client={client} />}
+  {activeTab === "foodIntake" && <FoodIntakeTab client={client} />}
+  {activeTab === "medications" && <MedicationsTab client={client} />}
+  {activeTab === "activities" && <ActivitiesTab client={client} />}
+  {activeTab === "daily" && <DailyCareTab client={client} />}
+  {activeTab === "allergies" && <AllergiesTab client={client} />}
+
+  {CATEGORY_CONFIG[activeTab] && (
+    <CategoryDocumentsTab
+      key={activeTab}
+      client={client}
+      category={activeTab}
+      config={CATEGORY_CONFIG[activeTab]}
+    />
+  )}
+
+  {activeTab === "documents" && <DocumentsTab client={client} />}
+  {activeTab === "family" && <FamilyTab client={client} />}
+  {activeTab === "professionals" && <ProfessionalsTab client={client} />}
+  {activeTab === "reports" && <ReportsTab client={client} />}
+</div>
 
       {confirmDelete && (
         <Modal title="Delete Client" onClose={() => setConfirmDelete(false)}>

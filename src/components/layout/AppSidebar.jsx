@@ -1,7 +1,7 @@
 import { useLocation, Link } from 'react-router-dom';
 import {
   ClipboardList, UserRound, Users, CalendarDays, FileText,
-  ShieldCheck, Activity, Check, Menu, Settings, LogOut, FolderOpen, UserPlus, UserCog, ArchiveIcon, Bell
+  ShieldCheck, Activity, Check, Menu, Settings, LogOut, FolderOpen, UserPlus, UserCog, ArchiveIcon, Bell, ListChecks
 } from 'lucide-react';
 import Brand from '../Brand.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -16,6 +16,7 @@ function buildAdminNav() {
     ['/admin/archive', 'Archive', ArchiveIcon],
     ['/admin/clients', 'Manage Clients', Users],
     ['/admin/expiry-documents', 'Expiry document alert', CalendarDays],
+    ['/admin/weekly-activities', 'Weekly Activities Plan', ListChecks],
     ['/admin/generate-report', 'Generate Report', FileText],
     ['/admin/policies', 'Policy', ShieldCheck],
     ['/admin/audit-log', 'Staff Audit Logs', Activity],
@@ -38,6 +39,7 @@ function buildStaffNav() {
     ['/staff/policies', 'Policies', ShieldCheck],
 
     ['/staff/expiry-documents', 'Expiry Documents', CalendarDays],
+    ['/staff/weekly-activities', 'Weekly Activities Plan', ListChecks],
 
     ['/staff/notifications', 'Notifications', Activity],
   ];
